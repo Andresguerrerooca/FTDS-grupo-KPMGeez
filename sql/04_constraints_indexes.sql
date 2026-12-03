@@ -131,7 +131,7 @@ ALTER TABLE core.customers
     ADD CONSTRAINT chk_customers_segment
         CHECK (customer_segment IN ('premium', 'standard', 'occasional')),
     ADD CONSTRAINT chk_customers_channel
-        CHECK (preferred_channel IN ('web', 'mobile_app', 'marketplace'));
+        CHECK (preferred_channel IN ('web', 'mobile_app', 'marketplace', 'unknown'));
 
 -- Orders: prefijo, estados, canales, descuentos e importes no negativos
 ALTER TABLE core.orders
@@ -165,7 +165,7 @@ ALTER TABLE core.payments
 ALTER TABLE core.shipments
     ADD CONSTRAINT chk_shipments_id_prefix CHECK (shipment_id LIKE 'SHP-%'),
     ADD CONSTRAINT chk_shipments_carrier
-        CHECK (carrier IN ('rapidex', 'correosnube', 'lentolog')),
+        CHECK (carrier IN ('rapidex', 'correosnube', 'lentolog', 'unknown')),
     ADD CONSTRAINT chk_shipments_status
         CHECK (shipment_status IN ('pending', 'in_transit', 'delivered', 'delayed', 'returned_to_sender')),
     ADD CONSTRAINT chk_shipments_dates
