@@ -32,8 +32,8 @@
 
 -- Primero voy a definir las PRIMARY KEYS de cada tabla
 
-Alter Table core.categories
-    add constraint pk_categories PRIMARY KEY (category_id);
+/*Alter Table core.categories
+add constraint pk_categories PRIMARY KEY (category_id);
 
 Alter Table core.customers
 add constraint pk_customers PRIMARY KEY (customer_id);
@@ -126,45 +126,82 @@ REFERENCES core.order_items (order_item_id);
 
 -- Se definen los CHECK para asegurar que los datos esten en el resultado vaido
 
+
+-- Geography: prefijo
+ALTER TABLE core.geography
+    ADD CONSTRAINT chk_geography_id_prefix CHECK (geo_id LIKE 'GEO-%');
+
+-- Suppliers: prefijo, plazos no negativos y fiabilidad entre 0 y 1
 ALTER TABLE core.suppliers
-ADD CONSTRAINT chk_suppliers_lead_time
-CHECK (lead_time_days >= 0);
+    ADD CONSTRAINT chk_suppliers_id_prefix CHECK (supplier_id LIKE 'SUP-%'),
+    ADD CONSTRAINT chk_suppliers_lead_time CHECK (lead_time_days >= 0),
+    ADD CONSTRAINT chk_suppliers_reliability CHECK (reliability_score BETWEEN 0 AND 1);
 
+-- Categories: prefijo y margen objetivo entre 0 y 1
+ALTER TABLE core.categories
+    ADD CONSTRAINT chk_categories_id_prefix CHECK (category_id LIKE 'CAT-%'),
+    ADD CONSTRAINT chk_categories_target_margin CHECK (target_margin_pct BETWEEN 0 AND 1);
+
+-- Products: prefijo, costes y precios no negativos
 ALTER TABLE core.products
-ADD CONSTRAINT chk_products_unit_cost
-CHECK (unit_cost >= 0);
+    ADD CONSTRAINT chk_products_id_prefix CHECK (product_id LIKE 'PRD-%'),
+    ADD CONSTRAINT chk_products_unit_cost CHECK (unit_cost >= 0),
+    ADD CONSTRAINT chk_products_list_price CHECK (list_price >= 0);
 
-ALTER TABLE core.products
-ADD CONSTRAINT chk_products_list_price
-CHECK (list_price >= 0);
+-- Customers: prefijo y valores válidos de segmento y canal
+ALTER TABLE core.customers
+    ADD CONSTRAINT chk_customers_id_prefix CHECK (customer_id LIKE 'CUST-%'),
+    ADD CONSTRAINT chk_customers_segment
+        CHECK (customer_segment IN ('premium', 'standard', 'occasional')),
+    ADD CONSTRAINT chk_customers_channel
+        CHECK (preferred_channel IN ('web', 'mobile_app', 'marketplace'));
 
+-- Orders: prefijo, estados, canales, descuentos e importes no negativos
 ALTER TABLE core.orders
-ADD CONSTRAINT chk_orders_shipping_fee
-CHECK (shipping_fee >= 0);
+    ADD CONSTRAINT chk_orders_id_prefix CHECK (order_id LIKE 'ORD-%'),
+    ADD CONSTRAINT chk_orders_status
+        CHECK (order_status IN ('pending', 'paid', 'shipped', 'delivered', 'cancelled', 'returned')),
+    ADD CONSTRAINT chk_orders_channel
+        CHECK (channel IN ('web', 'mobile_app', 'marketplace')),
+    ADD CONSTRAINT chk_orders_discount CHECK (discount_pct BETWEEN 0 AND 1),
+    ADD CONSTRAINT chk_orders_shipping_fee CHECK (shipping_fee >= 0),
+    ADD CONSTRAINT chk_orders_total CHECK (order_total >= 0);
 
-ALTER TABLE core.orders
-ADD CONSTRAINT chk_orders_total
-CHECK (order_total >= 0);
-
+-- Order items: prefijo, cantidades positivas y precios/descuentos válidos
 ALTER TABLE core.order_items
-ADD CONSTRAINT chk_order_items_quantity
-CHECK (quantity > 0);
+    ADD CONSTRAINT chk_order_items_id_prefix CHECK (order_item_id LIKE 'ITM-%'),
+    ADD CONSTRAINT chk_order_items_quantity CHECK (quantity > 0),
+    ADD CONSTRAINT chk_order_items_unit_price CHECK (unit_price >= 0),
+    ADD CONSTRAINT chk_order_items_discount CHECK (line_discount_pct BETWEEN 0 AND 1),
+    ADD CONSTRAINT chk_order_items_total CHECK (line_total >= 0);
 
-ALTER TABLE core.order_items
-ADD CONSTRAINT chk_order_items_unit_price
-CHECK (unit_price >= 0);
-
+-- Payments: prefijo, métodos, estados e importes no negativos
 ALTER TABLE core.payments
-ADD CONSTRAINT chk_payments_amount
-CHECK (amount >= 0);
+    ADD CONSTRAINT chk_payments_id_prefix CHECK (payment_id LIKE 'PAY-%'),
+    ADD CONSTRAINT chk_payments_method
+        CHECK (payment_method IN ('card', 'paypal', 'transfer', 'bizum')),
+    ADD CONSTRAINT chk_payments_status
+        CHECK (payment_status IN ('pending', 'completed', 'failed', 'refunded')),
+    ADD CONSTRAINT chk_payments_amount CHECK (amount >= 0);
 
+-- Shipments: prefijo, transportistas, estados y entrega >= envío
 ALTER TABLE core.shipments
-ADD CONSTRAINT chk_shipments_dates
-CHECK (delivered_date IS NULL OR (shipped_date IS NOT NULL AND delivered_date >= shipped_date));
+    ADD CONSTRAINT chk_shipments_id_prefix CHECK (shipment_id LIKE 'SHP-%'),
+    ADD CONSTRAINT chk_shipments_carrier
+        CHECK (carrier IN ('rapidex', 'correosnube', 'lentolog')),
+    ADD CONSTRAINT chk_shipments_status
+        CHECK (shipment_status IN ('pending', 'in_transit', 'delivered', 'delayed', 'returned_to_sender')),
+    ADD CONSTRAINT chk_shipments_dates
+        CHECK (delivered_date IS NULL OR shipped_date IS NULL OR delivered_date >= shipped_date);
 
+-- Returns: prefijo, motivos, estados y reembolso no negativo
 ALTER TABLE core.returns
-ADD CONSTRAINT chk_returns_refund
-CHECK (refund_amount >= 0);
+    ADD CONSTRAINT chk_returns_id_prefix CHECK (return_id LIKE 'RET-%'),
+    ADD CONSTRAINT chk_returns_reason
+        CHECK (return_reason IN ('size', 'damaged', 'delayed', 'not_as_described', 'other')),
+    ADD CONSTRAINT chk_returns_status
+        CHECK (return_status IN ('requested', 'approved', 'rejected', 'refunded')),
+    ADD CONSTRAINT chk_returns_refund CHECK (refund_amount >= 0);
 
 -- Index 
 
@@ -208,5 +245,6 @@ CREATE INDEX idx_returns_order
 ON core.returns (order_id);
 
 CREATE INDEX idx_returns_order_item
-ON core.returns (order_item_id);
+ON core.returns (order_item_id);*/
+
 
