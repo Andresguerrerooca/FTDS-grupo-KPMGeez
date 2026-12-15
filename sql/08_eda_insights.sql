@@ -1,4 +1,4 @@
--- Archivo: sql/08_insights.sql
+-- Archivo: sql/08_eda_insights.sql
 -- Objetivo:
 --   Consultas SQL reproducibles que sustentan los 8 insights de negocio
 --   para AlbaMarket. Cada bloque puede ejecutarse de forma aislada.
@@ -48,8 +48,7 @@ GROUP BY
     is_island,
     parent_category_name,
     category_name
-ORDER BY facturacion_neta DESC
-LIMIT 50;
+ORDER BY facturacion_neta DESC;
 
 
 -- INSIGHT 02: ESTACIONALIDAD MENSUAL DE PRODUCTOS Y CATEGORÍAS
@@ -79,11 +78,10 @@ GROUP BY
     sku,
     product_name
 ORDER BY
-    category_name,
     order_year,
     order_month_num,
-    unidades_vendidas DESC
-LIMIT 100;
+    facturacion_neta DESC,
+    unidades_vendidas DESC;
 
 
 -- INSIGHT 03: RENDIMIENTO DE REPARTIDORES / LOGÍSTICA
@@ -124,7 +122,7 @@ ORDER BY
 SELECT
     v.customer_id,
     v.customer_segment,
-    v.channel AS canal_pedido,
+    STRING_AGG(DISTINCT v.channel, ', ' ORDER BY v.channel) AS canales_pedido,
     c.registration_date,
     COUNT(DISTINCT v.order_id) FILTER (WHERE v.order_status <> 'cancelled') AS pedidos_activos,
     COUNT(DISTINCT v.order_id) FILTER (
@@ -138,7 +136,6 @@ JOIN core.customers c ON c.customer_id = v.customer_id
 GROUP BY
     v.customer_id,
     v.customer_segment,
-    v.channel,
     c.registration_date
 HAVING COUNT(DISTINCT v.order_id) FILTER (WHERE v.order_status <> 'cancelled') > 0
 ORDER BY facturacion_neta_activos DESC
@@ -172,8 +169,7 @@ GROUP BY
 HAVING SUM(quantity) FILTER (WHERE order_status <> 'cancelled') > 0
 ORDER BY
     category_name,
-    margen_neto_post_devoluciones DESC
-LIMIT 60;
+    margen_neto_post_devoluciones DESC;
 
 
 -- INSIGHT 06: CANALES DE ADQUISICIÓN Y FRICCIÓN EN MÉTODOS DE PAGO
