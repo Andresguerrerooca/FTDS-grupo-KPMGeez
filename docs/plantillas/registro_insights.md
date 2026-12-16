@@ -26,7 +26,7 @@
   1. **Priorizar corredores cercanos desde polos líderes:** Evaluar cómo apalancar la tracción de Andalucía (hacia **Portugal**) y Cataluña (hacia **Francia**) con criterios de rentabilidad.
   2. **Auditar margen neto extrapeninsular:** Cruzar los **2,13 M €** de Baleares y Canarias con costes de envío, plazos de entrega (`lentolog` tarda **17,8 días** en islas) y devoluciones `delayed`.
 - **Cautelas de calidad:** Refleja facturación neta de línea (`net_line_revenue`) en pedidos activos sin descontar reembolsos posteriores; los pedidos sin `geo_id` válido heredaron `c.geo_id` en `sql/05_transform_load.sql`.
-- **Autores del insight en el equipo:** Grupo KPMGeez (`[completar responsable(s)]`)
+- **Autores del insight en el equipo:** Grupo KPMGeez 
 
 ### Control de calidad asociado
 - Revisar en `sql/07_quality_checks.sql` la integridad de `orders.geo_id` frente a `core.geography`, la normalización de país/región y los pagos a `0.00`, junto con las reglas aplicadas en `sql/05_transform_load.sql`.
@@ -54,7 +54,7 @@
   1. **Basar la planificación de Q4 en la banda recurrente de noviembre–diciembre:** Dimensionar compras a proveedores y capacidad logística para fin de año tomando como referencia los ~0,91–0,92 M € habituales.
   2. **Auditar el origen de `2026-06` y los datos de verano:** Verificar fechas de carga, distribución de líneas y comportamiento de pedidos en `2026-06` antes de usarlo como referencia de crecimiento.
 - **Cautelas de calidad:** Los datos de verano (en especial `2026-06`) deben interpretarse con cautela por su magnitud atípica; se excluyen pedidos `cancelled` sin descontar reembolsos posteriores.
-- **Autores del insight en el equipo:** Grupo KPMGeez (`[completar responsable(s)]`)
+- **Autores del insight en el equipo:** Grupo KPMGeez
 
 ### Control de calidad asociado
 - Revisar en `sql/07_quality_checks.sql` la distribución de `order_date` por `anio_mes`, posibles lotes atípicos y coherencia de fechas/estados auditada en `sql/05_transform_load.sql`.
@@ -84,7 +84,7 @@
   1. **Auditar costes, precios y descuentos en las categorías más débiles:** Revisar `unit_cost`, `list_price`, `unit_price` y descuentos en `computers`, `electronics`, `grocery`, `kitchen`, `garden`, `office` y `sports` para renegociar condiciones, ajustar precios o depurar referencias.
   2. **Proteger la eficiencia de las categorías líderes:** Mantener la tracción de `beauty`, `fashion`, `books` y `health` sin erosionar su margen con descuentos excesivos.
 - **Cautelas de calidad:** Calculado sobre pedidos activos con facturación neta positiva; depende de la limpieza de costes unitarios, precios y descuentos aplicada en `sql/05_transform_load.sql`.
-- **Autores del insight en el equipo:** Grupo KPMGeez (`[completar responsable(s)]`)
+- **Autores del insight en el equipo:** Grupo KPMGeez
 
 ### Control de calidad asociado
 - Revisar en `sql/07_quality_checks.sql` los valores de `unit_cost`, `list_price`, `unit_price` y descuentos en `core.products` y `core.order_items`, así como las reglas de saneamiento aplicadas en `sql/05_transform_load.sql`.
@@ -112,7 +112,7 @@
   1. **Revisar asignación de carga y SLAs con `lentolog`:** Evaluar reducir su peso en rutas insulares y auditar su desempeño continental, redirigiendo envíos hacia operadores más rápidos donde sea viable.
   2. **Ajustar promesas de entrega en islas y vigilar devoluciones `delayed`:** Comunicar plazos realistas en rutas insulares y cruzar tiempos de entrega con incidencias y devoluciones por demora.
 - **Cautelas de calidad:** Considera envíos `delivered` con fecha válida y rutas con `>= 50` envíos tras el saneamiento/imputación de fechas y transportistas en `sql/05_transform_load.sql`.
-- **Autores del insight en el equipo:** Grupo KPMGeez (`[completar responsable(s)]`)
+- **Autores del insight en el equipo:** Grupo KPMGeez
 
 ### Control de calidad asociado
 - Revisar en `sql/07_quality_checks.sql` la consistencia de `core.shipments` (`shipped_date`, `delivered_date`, `carrier`, `shipment_status` y coherencia frente a `core.orders.order_date`) y las reglas de limpieza en `sql/05_transform_load.sql`.
@@ -138,7 +138,7 @@
   1. **Diagnosticar la fricción en `transfer` y optimizar reintentos en `card`:** Revisar por qué falla el **17,3 %** en `transfer` (instrucciones, plazos, validación o abandono) y mejorar reintentos y mensajes en `card` (**7,9 k** fallos).
   2. **Impulsar métodos ágiles de baja tasa de fallo:** Facilitar opciones como `bizum` (**3,8 %**) o `card`/`paypal` con flujo claro cuando proceda.
 - **Cautelas de calidad:** Basado en `failed` de `core.payments` tras `sql/05_transform_load.sql`; conviene auditar en paralelo registros con importe `0.00` y su vínculo con pedidos cancelados o no completados.
-- **Autores del insight en el equipo:** Grupo KPMGeez (`[completar responsable(s)]`)
+- **Autores del insight en el equipo:** Grupo KPMGeez
 
 ### Control de calidad asociado
 - Revisar en `sql/07_quality_checks.sql` la distribución de `payment_status` y `payment_method` en `core.payments`, la coherencia de `amount` frente a `core.orders.order_total` y los importes `0.00` o fechas previas al pedido auditados en `sql/05_transform_load.sql`.
@@ -176,7 +176,7 @@
   1. **Atacar tallaje en `fashion` y demoras (`delayed`):** Revisar guías de tallas y ajustes en `fashion` y contrastar `delayed` con los plazos por transportista y ruta insular (*Insight 04*).
   2. **Auditar fichas, calidad y embalaje en categorías con más devoluciones:** Revisar `beauty`, `electronics` (**3.067** dev.) y categorías con mayor incidencia de `not_as_described` y `damaged` para reducir discrepancias de producto y daños en tránsito.
 - **Cautelas de calidad:** En esta consulta (`06C`) se incluyen todas las devoluciones (`return_id IS NOT NULL`) asociadas a pedidos activos (`order_status <> 'cancelled'`), sin filtrar solo `approved`/`refunded`; conviene tener en cuenta las reglas de validación, fechas y acotación de `refund_amount` aplicadas en `sql/05_transform_load.sql` y los controles en `sql/07_quality_checks.sql`.
-- **Autores del insight en el equipo:** Grupo KPMGeez (`[completar responsable(s)]`)
+- **Autores del insight en el equipo:** Grupo KPMGeez
 
 ### Control de calidad asociado
 - Revisar en `sql/07_quality_checks.sql` la consistencia de `core.returns` (`return_reason`, `return_status`, `refund_amount`, fechas frente a entrega/pedido y vínculo con `core.order_items`) y las reglas aplicadas en `sql/05_transform_load.sql`.
@@ -207,7 +207,7 @@
   1. **Negociar condiciones y plazos con proveedores clave:** Revisar márgenes unitarios, rappels y SLAs con los proveedores líderes y con los de mayor amplitud de catálogo.
   2. **Cruzar el top de proveedores con devoluciones y plazos reales:** Contrastar estas cifras con tasas de devolución/reembolso y tiempos de entrega (*Insights 04 y 06*).
 - **Cautelas de calidad:** Calculado sobre pedidos activos; depende de la limpieza de costes, precios, descuentos y normalización de identificadores/proveedores aplicada en `sql/05_transform_load.sql`.
-- **Autores del insight en el equipo:** Grupo KPMGeez (`[completar responsable(s)]`)
+- **Autores del insight en el equipo:** Grupo KPMGeez
 
 ### Control de calidad asociado
 - Revisar en `sql/07_quality_checks.sql` la integridad referencial entre `core.products` y `core.suppliers`, los costes/precios saneados y la coherencia de márgenes agregados en `sql/05_transform_load.sql`.
@@ -232,7 +232,7 @@
   1. **Evaluar recategorización o ventajas para los 76 clientes `standard >= premium` y los 8 cercanos:** Diseñar beneficios o acuerdos específicos para retener a estos clientes de alto gasto y activar a los **8** próximos al umbral.
   2. **Activar campañas de recurrencia en los 214 clientes `occasional >= standard`:** Consolidar su frecuencia de compra en el tramo `standard` (~**6,2 k €/cte**).
 - **Cautelas de calidad:** Depende de la consolidación de clientes, integridad de `order_total` y auditoría de `order_date` frente a `registration_date` aplicadas en `sql/05_transform_load.sql`.
-- **Autores del insight en el equipo:** Grupo KPMGeez (`[completar responsable(s)]`)
+- **Autores del insight en el equipo:** Grupo KPMGeez
 
 ### Control de calidad asociado
 - Revisar en `sql/07_quality_checks.sql` la deduplicación/consolidación de `core.customers`, la integridad de `order_total` y los pedidos con `order_date < registration_date` auditados en `sql/05_transform_load.sql`.
@@ -260,7 +260,7 @@
   1. **Revisar estructura de precios, descuentos y costes en categorías con mayor brecha:** Analizar qué tira hacia abajo el margen en `garden`, `office`, `sports`, `outdoor`, `baby`, `pet` y `toys` y recalibrar metas poco realistas si procede.
   2. **Tomar `home` como referencia de ejecución de margen:** Revisar costes, precios y descuentos de `home` para extraer buenas prácticas aplicables a otras categorías.
 - **Cautelas de calidad:** Calculado sobre pedidos activos; depende de la limpieza de `unit_cost`, `unit_price`, descuentos y `target_margin_pct` aplicada en `sql/05_transform_load.sql`.
-- **Autores del insight en el equipo:** Grupo KPMGeez (`[completar responsable(s)]`)
+- **Autores del insight en el equipo:** Grupo KPMGeez
 
 ### Control de calidad asociado
 - Revisar en `sql/07_quality_checks.sql` los valores de `target_margin_pct` en `core.categories`, los costes/precios saneados en `core.products` y `core.order_items`, y las reglas aplicadas en `sql/05_transform_load.sql`.
