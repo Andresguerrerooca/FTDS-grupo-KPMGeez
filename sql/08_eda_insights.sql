@@ -1,6 +1,6 @@
 -- Archivo: sql/08_eda_insights.sql
 -- Objetivo:
---   Consultas SQL reproducibles que sustentan los 8 insights de negocio
+--   Consultas SQL reproducibles que sustentan los 9 insights de negocio
 --   para AlbaMarket. Cada bloque puede ejecutarse de forma aislada.
 -- Dependencias:
 --   03_create_core_tables.sql, 04_constraints_indexes.sql,
@@ -172,51 +172,42 @@ ORDER BY
     margen_neto_post_devoluciones DESC;
 
 
--- INSIGHT 06: CANALES DE ADQUISICIÓN Y FRICCIÓN EN MÉTODOS DE PAGO
--- Pregunta de negocio: ¿Cómo rinden los canales de venta en cancelaciones y qué métodos de pago concentran fallos, pendientes, reembolsos o pagos a 0.00?
--- Fuentes: analytics.v_detalle_lineas_pedido, core.orders, core.payments
--- Relevancia: Detectar fricciones de checkout y métodos de pago con mayor tasa de fallo o cancelación para mejorar conversión y control de cobros.
--- Cautelas de calidad: Distinguir importes a 0.00 por estado de pago (failed, pending, completed, refunded) y revisar incoherencias entre estado de pago
--- y estado del pedido en core.
-WITH pedidos_canal AS (
-    SELECT
-        order_id,
-        channel,
-        order_status,
-        MAX(order_total) AS order_total
-    FROM (
-        SELECT
-            v.order_id,
-            v.channel,
-            v.order_status,
-            o.order_total
-        FROM analytics.v_detalle_lineas_pedido v
-        JOIN core.orders o ON o.order_id = v.order_id
-    ) sub
-    GROUP BY order_id, channel, order_status
-)
+-- INSIGHT 06: POSTVENTA — DEVOLUCIONES POR CATEGORÍA Y MOTIVO
+-- Pregunta de negocio: ¿Qué categorías concentran mayor volumen de devoluciones e importe reembolsado y cuáles son los principales motivos de devolución?
+-- Fuentes: analytics.v_detalle_lineas_pedido, core.returns
+-- Relevancia: Detectar categorías con alta fricción postventa y atacar la causa raíz según motivo (tallaje, daños en envío, retrasos o descripción).
+-- Cautelas de calidad: Tener en cuenta pedidos marcados como returned sin fila en returns, devoluciones anteriores a la entrega y diferencia entre
+-- importe reembolsado total y reembolsos confirmados (approved/refunded).
+
+-- 06A. Devoluciones y reembolsos por categoría (pedidos no cancelados)
 SELECT
-    pc.channel,
-    p.payment_method,
-    p.payment_status,
-    COUNT(DISTINCT pc.order_id) AS n_pedidos,
-    COUNT(p.payment_id) AS n_pagos,
-    COUNT(p.payment_id) FILTER (WHERE p.amount = 0) AS pagos_importe_cero,
-    ROUND(SUM(p.amount)::NUMERIC, 2) AS importe_pagos_total,
+    COALESCE(NULLIF(TRIM(parent_category_name), ''), 'sin_categoria_padre') AS categoria_padre,
+    COALESCE(NULLIF(TRIM(category_name), ''), 'sin_categoria') AS categoria,
+    COUNT(DISTINCT order_id) AS pedidos_activos,
+    COUNT(DISTINCT return_id) FILTER (WHERE return_id IS NOT NULL) AS n_devoluciones,
+    ROUND(COALESCE(SUM(refund_amount), 0)::NUMERIC, 2) AS reembolso_registrado,
+    ROUND(COALESCE(SUM(confirmed_refund_amount), 0)::NUMERIC, 2) AS reembolso_confirmado,
+    ROUND(SUM(line_gross_margin)::NUMERIC, 2) AS margen_bruto,
+    ROUND(SUM(net_line_margin_after_returns)::NUMERIC, 2) AS margen_neto_post_devoluciones
+FROM analytics.v_detalle_lineas_pedido
+WHERE order_status <> 'cancelled'
+GROUP BY 1, 2
+HAVING COUNT(DISTINCT return_id) FILTER (WHERE return_id IS NOT NULL) > 0
+ORDER BY reembolso_confirmado DESC;
+
+-- 06B. Devoluciones e importe reembolsado por motivo (core.returns)
+SELECT
+    COALESCE(NULLIF(TRIM(return_reason), ''), 'sin_motivo') AS motivo_devolucion,
+    COUNT(DISTINCT return_id) AS n_devoluciones,
+    COUNT(DISTINCT return_id) FILTER (WHERE return_status IN ('approved', 'refunded')) AS n_devoluciones_confirmadas,
+    ROUND(COALESCE(SUM(refund_amount), 0)::NUMERIC, 2) AS importe_reembolsado_total,
     ROUND(
-        (COUNT(DISTINCT pc.order_id) FILTER (WHERE pc.order_status = 'cancelled')::NUMERIC
-        / NULLIF(COUNT(DISTINCT pc.order_id), 0)) * 100,
+        COALESCE(SUM(refund_amount) FILTER (WHERE return_status IN ('approved', 'refunded')), 0)::NUMERIC,
         2
-    ) AS tasa_cancelacion_pedidos_pct
-FROM pedidos_canal pc
-LEFT JOIN core.payments p ON p.order_id = pc.order_id
-GROUP BY
-    pc.channel,
-    p.payment_method,
-    p.payment_status
-ORDER BY
-    pc.channel,
-    n_pagos DESC;
+    ) AS importe_reembolsado_confirmado
+FROM core.returns
+GROUP BY 1
+ORDER BY importe_reembolsado_total DESC;
 
 
 -- INSIGHT 07: EVALUACIÓN DE PROVEEDORES
@@ -291,3 +282,50 @@ SELECT
 FROM pedidos_cliente
 GROUP BY customer_segment
 ORDER BY gasto_total_activos DESC;
+
+
+-- INSIGHT 09: DESCUENTO APLICADO VS. MARGEN REAL Y MARGEN OBJETIVO
+-- Pregunta de negocio: ¿Qué categorías aplican mayores descuentos de línea y pedido y cómo se compara su margen real (bruto y post-devoluciones) frente al margen objetivo?
+-- Fuentes: analytics.v_detalle_lineas_pedido
+-- Relevancia: Evaluar si la política de descuentos promocionales está erosionando la rentabilidad por debajo del target_margin_pct definido por categoría.
+-- Cautelas de calidad: target_margin_pct es un umbral de referencia de categoría; tener en cuenta costes unitarios imputados en 05_transform_load.sql,
+-- pedidos cancelados excluidos y reembolsos registrados en core.
+SELECT
+    COALESCE(NULLIF(TRIM(parent_category_name), ''), 'sin_categoria_padre') AS categoria_padre,
+    COALESCE(NULLIF(TRIM(category_name), ''), 'sin_categoria') AS categoria,
+    ROUND((AVG(line_discount_pct) * 100)::NUMERIC, 2) AS desc_linea_prom_pct,
+    ROUND((AVG(order_discount_pct) * 100)::NUMERIC, 2) AS desc_pedido_prom_pct,
+    ROUND((AVG(target_margin_pct) * 100)::NUMERIC, 2) AS margen_objetivo_pct,
+    ROUND(
+        CASE
+            WHEN SUM(net_line_revenue) > 0
+                THEN (SUM(line_gross_margin) / SUM(net_line_revenue)) * 100
+            ELSE 0
+        END::NUMERIC,
+        2
+    ) AS margen_bruto_real_pct,
+    ROUND(
+        CASE
+            WHEN SUM(net_line_revenue) > 0
+                THEN (SUM(net_line_margin_after_returns) / SUM(net_line_revenue)) * 100
+            ELSE 0
+        END::NUMERIC,
+        2
+    ) AS margen_neto_post_dev_pct,
+    ROUND(
+        (
+            CASE
+                WHEN SUM(net_line_revenue) > 0
+                    THEN (SUM(line_gross_margin) / SUM(net_line_revenue)) * 100
+                ELSE 0
+            END
+            - (AVG(target_margin_pct) * 100)
+        )::NUMERIC,
+        2
+    ) AS desviacion_vs_objetivo_pp
+FROM analytics.v_detalle_lineas_pedido
+WHERE order_status <> 'cancelled'
+  AND category_name IS NOT NULL
+GROUP BY 1, 2
+HAVING SUM(net_line_revenue) > 0
+ORDER BY desc_linea_prom_pct DESC;
