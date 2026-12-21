@@ -14,12 +14,6 @@
 -- Autoría / equipo:
 --   Grupo KPMGeez — [Pablo Sepúlveda, Mohammed Ghaith, Meysem Bentahar, Andres Guerrero, Martín Larrea]
 --   Repositorio: https://github.com/Andresguerrerooca/FTDS-grupo-KPMGeez
--- TODO: para cada entidad:
---   1) decidir qué filas se descartan, se corrigen o se conservan con marca de calidad;
---   2) convertir tipos (fechas ISO, numéricos, booleanos);
---   3) normalizar categorías (mayúsculas/minúsculas, espacios);
---   4) insertar en core.
--- Documentad en el informe cada regla. No silenciéis anomalías sin dejar rastro.
 
 BEGIN; -- Hace que el código no se guarde hasta que todo esté ejecutado con éxito.
 

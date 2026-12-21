@@ -18,9 +18,6 @@ CREATE SCHEMA IF NOT EXISTS staging;
 CREATE SCHEMA IF NOT EXISTS core;
 CREATE SCHEMA IF NOT EXISTS analytics;
 
--- TODO: si el equipo necesita un esquema adicional, documentad el motivo en el
--- informe de arquitectura. No creéis esquemas «por si acaso».
-
 COMMENT ON SCHEMA staging IS 'Recepción fiel de ficheros fuente; tipos tolerantes.';
 COMMENT ON SCHEMA core IS 'Entidades limpiadas, tipadas y relacionadas.';
 COMMENT ON SCHEMA analytics IS 'Vistas y agregados para análisis y dashboard.';
