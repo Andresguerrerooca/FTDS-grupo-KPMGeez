@@ -15,9 +15,6 @@
 --   Grupo KPMGeez — [Pablo Sepúlveda, Mohammed Ghaith, Meysem Bentahar, Andres Guerrero, Martín Larrea]
 --   Repositorio: https://github.com/Andresguerrerooca/FTDS-grupo-KPMGeez
 
--- Borramos primero las vistas agregadas y los nombres anteriores (tanto en
--- español como los que probamos antes en inglés) con CASCADE para dejar el
--- esquema analytics limpio antes de recrear todo.
 -- 1. VISTAS DE GRANO FINO (DETALLE POR LÍNEA Y POR PEDIDO)
 
 -- Qué crea esta vista: una fila por cada línea de pedido (order_item_id) uniendo el pedido, cliente, zona de destino, producto, categoría (y categoría padre),

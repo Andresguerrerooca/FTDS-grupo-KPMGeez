@@ -24,61 +24,61 @@ SELECT
     'categories' AS entidad,
     (SELECT COUNT(*) FROM staging.categories) AS filas_staging,
     (SELECT COUNT(*) FROM core.categories) AS filas_core,
-    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'categories') AS filas_rechazadas
+    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'staging.categories') AS filas_rechazadas
 UNION ALL
 SELECT
     'customers',
     (SELECT COUNT(*) FROM staging.customers),
     (SELECT COUNT(*) FROM core.customers),
-    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'customers')
+    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'staging.customers')
 UNION ALL
 SELECT
     'geography',
     (SELECT COUNT(*) FROM staging.geography),
     (SELECT COUNT(*) FROM core.geography),
-    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'geography')
+    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'staging.geography')
 UNION ALL
 SELECT
     'products',
     (SELECT COUNT(*) FROM staging.products),
     (SELECT COUNT(*) FROM core.products),
-    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'products')
+    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'staging.products')
 UNION ALL
 SELECT
     'suppliers',
     (SELECT COUNT(*) FROM staging.suppliers),
     (SELECT COUNT(*) FROM core.suppliers),
-    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'suppliers')
+    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'staging.suppliers')
 UNION ALL
 SELECT
     'orders',
     (SELECT COUNT(*) FROM staging.orders),
     (SELECT COUNT(*) FROM core.orders),
-    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'orders')
+    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'staging.orders')
 UNION ALL
 SELECT
     'order_items',
     (SELECT COUNT(*) FROM staging.order_items),
     (SELECT COUNT(*) FROM core.order_items),
-    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'order_items')
+    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'staging.order_items')
 UNION ALL
 SELECT
     'payments',
     (SELECT COUNT(*) FROM staging.payments),
     (SELECT COUNT(*) FROM core.payments),
-    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'payments')
+    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'staging.payments')
 UNION ALL
 SELECT
     'shipments',
     (SELECT COUNT(*) FROM staging.shipments),
     (SELECT COUNT(*) FROM core.shipments),
-    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'shipments')
+    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'staging.shipments')
 UNION ALL
 SELECT
     'returns',
     (SELECT COUNT(*) FROM staging.returns),
     (SELECT COUNT(*) FROM core.returns),
-    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'returns')
+    (SELECT COUNT(*) FROM staging.rejected_rows WHERE source_table = 'staging.returns')
 ORDER BY entidad;
 
 -- Hallazgos en staging.rejected_rows:
@@ -99,9 +99,7 @@ GROUP BY
 ORDER BY n_registros_rechazo DESC, source_table;
 
 
--- ============================================================================
 -- 2. NULOS O VACÍOS INESPERADOS EN CAMPOS CLAVE / OBLIGATORIOS
--- ============================================================================
 
 -- Qué revisa: detecta nulos o cadenas vacías en campos obligatorios de staging (donde todo es texto) y nulos inesperados en core.
 -- Umbral esperado: 0 filas problemáticas en core y en claves de staging.
