@@ -12,8 +12,7 @@
 --   Grupo KPMGeez — [Pablo Sepúlveda, Mohammed Ghaith, Meysem Bentahar, Andres Guerrero, Martín Larrea]
 --   Repositorio: https://github.com/Andresguerrerooca/FTDS-grupo-KPMGeez
 -- Cómo ejecutarlo:
---   Query Tool de pgAdmin. Script autocontenido, sin \i ni \copy.
-
+--   Query Tool de pgAdmin.
 CREATE SCHEMA IF NOT EXISTS staging;
 CREATE SCHEMA IF NOT EXISTS core;
 CREATE SCHEMA IF NOT EXISTS analytics;

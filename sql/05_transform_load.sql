@@ -43,44 +43,30 @@ CREATE TABLE IF NOT EXISTS staging.rejected_rows ( -- Bandeja de cuarentena para
 
 TRUNCATE TABLE staging.rejected_rows RESTART IDENTITY;
 
-CREATE OR REPLACE FUNCTION staging.try_to_date(p_text TEXT) -- Convierte textos con formato YYYY-MM-DD a DATE de forma segura.
+CREATE OR REPLACE FUNCTION staging.try_to_date(p_text TEXT)
 RETURNS DATE
-LANGUAGE plpgsql
+LANGUAGE sql
 IMMUTABLE
-AS $$
-BEGIN
-    IF p_text IS NULL OR BTRIM(p_text) !~ '^\d{4}-\d{2}-\d{2}$' THEN
-        RETURN NULL;
-    END IF;
-    RETURN BTRIM(p_text)::DATE;
-EXCEPTION WHEN OTHERS THEN
-    RETURN NULL;
-END;
-$$;
+AS '
+    SELECT CASE
+        WHEN p_text IS NULL OR BTRIM(p_text) !~ ''^\d{4}-\d{2}-\d{2}$'' THEN NULL::DATE
+        WHEN pg_input_is_valid(BTRIM(p_text), ''date'') THEN BTRIM(p_text)::DATE
+        ELSE NULL::DATE
+    END
+';
 
-CREATE OR REPLACE FUNCTION staging.try_to_numeric(p_text TEXT) -- Limpia y convierte textos numéricos de forma segura.
+CREATE OR REPLACE FUNCTION staging.try_to_numeric(p_text TEXT)
 RETURNS NUMERIC
-LANGUAGE plpgsql
+LANGUAGE sql
 IMMUTABLE
-AS $$
-DECLARE
-    v_clean TEXT;
-BEGIN
-    IF p_text IS NULL OR BTRIM(p_text) = '' THEN
-        RETURN NULL;
-    END IF;
-
-    v_clean := REGEXP_REPLACE(BTRIM(p_text), '[^0-9.-]', '', 'g');
-
-    IF v_clean !~ '^-?\d+(\.\d+)?$' THEN
-        RETURN NULL;
-    END IF;
-
-    RETURN v_clean::NUMERIC;
-EXCEPTION WHEN OTHERS THEN
-    RETURN NULL;
-END;
-$$;
+AS '
+    SELECT CASE
+        WHEN p_text IS NULL OR BTRIM(p_text) = '''' THEN NULL::NUMERIC
+        WHEN pg_input_is_valid(REGEXP_REPLACE(BTRIM(p_text), ''[^0-9.-]'', '''', ''g''), ''numeric'')
+            THEN REGEXP_REPLACE(BTRIM(p_text), ''[^0-9.-]'', '''', ''g'')::NUMERIC
+        ELSE NULL::NUMERIC
+    END
+';
 
 -- 1 GEOGRAPHY
 
